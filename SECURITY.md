@@ -12,7 +12,7 @@
 
 **Please do not report security vulnerabilities via public GitHub Issues.**
 
-To report a vulnerability, email **bertugtas@example.com** with:
+To report a vulnerability, email **bertugtaas@gmail.com** with:
 
 - A description of the vulnerability and its potential impact
 - Steps to reproduce (proof of concept if available)

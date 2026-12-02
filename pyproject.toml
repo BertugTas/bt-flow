@@ -10,7 +10,7 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
 authors = [
-    { name = "Bertug Tas", email = "bertugtas@example.com" },
+    { name = "Bertug Tas", email = "bertugtaas@gmail.com" },
 ]
 keywords = ["mlops", "fastapi", "scikit-learn", "deployment", "machine-learning", "api-generator"]
 classifiers = [
@@ -62,7 +62,8 @@ docs = [
 [project.urls]
 Homepage = "https://github.com/BertugTas/bt-flow"
 Repository = "https://github.com/BertugTas/bt-flow"
-Documentation = "https://BertugTas.github.io/bt-flow"
+# Documentation URL intentionally omitted until GitHub Pages is
+# enabled for this repo — otherwise PyPI would link to a 404.
 "Bug Tracker" = "https://github.com/BertugTas/bt-flow/issues"
 
 # ---------------------------------------------------------------------------
