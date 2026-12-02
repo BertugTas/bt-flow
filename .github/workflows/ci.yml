@@ -3,6 +3,10 @@ name: CI
 on:
   push:
     branches: [main, develop]
+    # Also fire on version tags so the publish job below can run.
+    # Without this, pushing `v*` to a tag ref would not trigger CI
+    # at all and the PyPI publish would never happen.
+    tags: ["v*"]
   pull_request:
     branches: [main]
 
