@@ -442,7 +442,8 @@ class APIGenerator:
                     raw_proba: np.ndarray = _model.predict_proba(X)[0]
                     class_labels: list[str] = [str(c) for c in _model.classes_]
                     probabilities = {
-                        label: round(float(prob), 6) for label, prob in zip(class_labels, raw_proba)
+                        label: round(float(prob), 6)
+                        for label, prob in zip(class_labels, raw_proba, strict=True)
                     }
 
                 return PredictionResponse(

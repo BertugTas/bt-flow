@@ -29,7 +29,7 @@
 pip install bt-flow
 ```
 
-Requires Python ≥ 3.9.
+Requires Python ≥ 3.10.
 
 ---
 

@@ -26,7 +26,7 @@ Be kind, inclusive, and constructive. We follow the [Contributor Covenant v2.1](
 
 ### Prerequisites
 
-- Python ≥ 3.9
+- Python ≥ 3.10
 - [Hatch](https://hatch.pypa.io/) — the project's build and environment manager
 
 ```bash

@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ASGI compatibility** — `APIGenerator` implements the ASGI callable interface directly
 - **`py.typed` marker** — full PEP 561 inline type annotation support
 - Comprehensive test suite (50+ tests) covering model loading, schema inference, endpoints, and CLI
-- CI workflow (GitHub Actions) with test matrix across Python 3.9 – 3.12
+- CI workflow (GitHub Actions) with test matrix across Python 3.10 – 3.12
 
 [Unreleased]: https://github.com/BertugTas/bt-flow/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/BertugTas/bt-flow/releases/tag/v0.1.0

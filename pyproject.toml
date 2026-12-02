@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Bridge the gap between model training and deployment. Serve scikit-learn models as production-ready FastAPI REST APIs in a single line of code."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "Bertug Tas", email = "bertugtaas@gmail.com" },
 ]
@@ -20,7 +20,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -102,7 +101,7 @@ all        = ["lint", "typecheck", "test"]
 # ---------------------------------------------------------------------------
 [tool.ruff]
 line-length    = 100
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "RUF"]
@@ -117,7 +116,7 @@ ignore = [
 # Mypy
 # ---------------------------------------------------------------------------
 [tool.mypy]
-python_version      = "3.9"
+python_version      = "3.10"
 strict              = true
 warn_return_any     = true
 warn_unused_configs = true
