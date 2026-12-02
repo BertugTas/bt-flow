@@ -1,5 +1,8 @@
 site_name: bt-flow
 site_description: "Bridge the gap between model training and deployment. Serve scikit-learn models as FastAPI REST APIs in one line."
+# site_url is only valid once GitHub Pages is enabled for this repo;
+# until then the URL below resolves to a 404 and is kept only so the
+# value is ready when Pages is turned on.
 site_url: https://BertugTas.github.io/bt-flow
 repo_url: https://github.com/BertugTas/bt-flow
 repo_name: BertugTas/bt-flow
