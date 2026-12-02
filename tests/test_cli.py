@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import pathlib
 import pickle
+import re
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -31,6 +32,32 @@ runner = CliRunner()
 # Patch target: the method on the class so every instance is covered.
 _RUN_TARGET = "bt.core.APIGenerator.run"
 
+# ---------------------------------------------------------------------------
+# Terminal-neutral environment for Typer/Rich. Help panels wrap and style
+# themselves based on COLUMNS, NO_COLOR, FORCE_COLOR and TERM — on a
+# narrow GitHub-runner TTY, Rich folds `--port` out of the options panel
+# into the Examples block with ANSI escape sequences interleaved between
+# letters, so a plain `"--port" in output` substring check fails. Pinning
+# a wide COLUMNS, disabling colour, and using a dumb TERM makes help
+# output deterministic across platforms and terminal sizes.
+# ---------------------------------------------------------------------------
+
+_NEUTRAL_ENV: dict[str, str] = {
+    "NO_COLOR": "1",
+    "FORCE_COLOR": "0",
+    "COLUMNS": "200",
+    "TERM": "dumb",
+}
+
+# Belt-and-suspenders: even with NO_COLOR, strip any ANSI CSI sequence
+# before substring checks so an environment quirk can't mask a real bug.
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def strip_ansi(text: str) -> str:
+    """Remove ANSI colour/style escape sequences from a captured stream."""
+    return _ANSI_CSI_RE.sub("", text)
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -38,13 +65,21 @@ _RUN_TARGET = "bt.core.APIGenerator.run"
 
 
 def invoke(*args: str, **kwargs: Any) -> Any:
-    """Thin wrapper — invoke the CLI and return the result object."""
-    return runner.invoke(app, list(args), **kwargs)
+    """Thin wrapper — invoke the CLI and return the result object.
+
+    Passes a neutral environment by default so help-text assertions don't
+    depend on the real terminal's width or colour support. Any ``env``
+    kwarg passed in by the caller is merged on top so individual keys
+    can still be overridden.
+    """
+    env = {**_NEUTRAL_ENV, **(kwargs.pop("env", None) or {})}
+    return runner.invoke(app, list(args), env=env, **kwargs)
 
 
 def invoke_serve(*args: str, **kwargs: Any) -> Any:
-    """Invoke the ``serve`` sub-command."""
-    return runner.invoke(app, ["serve", *args], **kwargs)
+    """Invoke the ``serve`` sub-command (see ``invoke`` for env handling)."""
+    env = {**_NEUTRAL_ENV, **(kwargs.pop("env", None) or {})}
+    return runner.invoke(app, ["serve", *args], env=env, **kwargs)
 
 
 # ---------------------------------------------------------------------------
@@ -59,7 +94,7 @@ class TestHelp:
 
     def test_root_help_mentions_serve(self) -> None:
         result = invoke("--help")
-        assert "serve" in result.output
+        assert "serve" in strip_ansi(result.output)
 
     def test_version_flag_exits_zero(self) -> None:
         result = invoke("--version")
@@ -69,7 +104,7 @@ class TestHelp:
         from bt import __version__
 
         result = invoke("--version")
-        assert __version__ in result.output
+        assert __version__ in strip_ansi(result.output)
 
     def test_serve_help_exits_zero(self) -> None:
         result = invoke_serve("--help")
@@ -78,11 +113,11 @@ class TestHelp:
     def test_serve_help_shows_all_options(self) -> None:
         result = invoke_serve("--help")
         for flag in ("--port", "--host", "--title", "--log-level", "--feature-names"):
-            assert flag in result.output, f"Missing option: {flag}"
+            assert flag in strip_ansi(result.output), f"Missing option: {flag}"
 
     def test_serve_help_shows_examples(self) -> None:
         result = invoke_serve("--help")
-        assert ".pkl" in result.output or ".joblib" in result.output
+        assert ".pkl" in strip_ansi(result.output) or ".joblib" in strip_ansi(result.output)
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +133,7 @@ class TestErrorCases:
     def test_missing_file_error_on_stderr(self, tmp_path: pathlib.Path) -> None:
         result = invoke_serve(str(tmp_path / "ghost.pkl"))
         # Error panel goes to stderr; stdout should be empty / minimal.
-        assert "ghost.pkl" in (result.stderr or "")
+        assert "ghost.pkl" in strip_ansi(result.stderr or "")
 
     def test_unsupported_extension_exits_one(self, tmp_path: pathlib.Path) -> None:
         bad = tmp_path / "model.h5"
@@ -110,7 +145,10 @@ class TestErrorCases:
         bad = tmp_path / "model.h5"
         bad.touch()
         result = invoke_serve(str(bad))
-        assert ".h5" in (result.stderr or "") or "unsupported" in (result.stderr or "").lower()
+        assert (
+            ".h5" in strip_ansi(result.stderr or "")
+            or "unsupported" in strip_ansi(result.stderr or "").lower()
+        )
 
     def test_unfitted_model_exits_one(self, tmp_path: pathlib.Path) -> None:
         from sklearn.linear_model import LogisticRegression
@@ -128,7 +166,7 @@ class TestErrorCases:
         with open(path, "wb") as fh:
             pickle.dump(LogisticRegression(), fh)
         result = invoke_serve(str(path))
-        stderr = result.stderr or ""
+        stderr = strip_ansi(result.stderr or "")
         assert "n_features_in_" in stderr or "fitted" in stderr.lower()
 
     def test_empty_feature_names_exits_one(self, pkl_model_path: pathlib.Path) -> None:
@@ -142,7 +180,7 @@ class TestErrorCases:
 
     def test_wrong_feature_name_count_error_on_stderr(self, pkl_model_path: pathlib.Path) -> None:
         result = invoke_serve(str(pkl_model_path), "--feature-names", "only_one,only_two")
-        stderr = result.stderr or ""
+        stderr = strip_ansi(result.stderr or "")
         assert "4" in stderr or "feature" in stderr.lower()
 
 
@@ -167,34 +205,34 @@ class TestHappyPath:
     def test_startup_panel_shows_model_name(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path))
-        assert "LogisticRegression" in result.output
+        assert "LogisticRegression" in strip_ansi(result.output)
 
     def test_startup_panel_shows_default_port(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path))
-        assert "8000" in result.output
+        assert "8000" in strip_ansi(result.output)
 
     def test_startup_panel_shows_swagger_path(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path))
-        assert "/docs" in result.output
+        assert "/docs" in strip_ansi(result.output)
 
     def test_startup_panel_shows_predict_path(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path))
-        assert "/predict" in result.output
+        assert "/predict" in strip_ansi(result.output)
 
     def test_startup_panel_shows_health_path(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path))
-        assert "/health" in result.output
+        assert "/health" in strip_ansi(result.output)
 
     def test_startup_panel_shows_localhost_not_0000(self, pkl_model_path: pathlib.Path) -> None:
         """0.0.0.0 should be humanised to 'localhost' in the display URL."""
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path))
-        assert "localhost" in result.output
-        assert "0.0.0.0" not in result.output
+        assert "localhost" in strip_ansi(result.output)
+        assert "0.0.0.0" not in strip_ansi(result.output)
 
 
 # ---------------------------------------------------------------------------
@@ -227,12 +265,12 @@ class TestArgumentForwarding:
     def test_custom_port_appears_in_startup_panel(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path), "--port", "9999")
-        assert "9999" in result.output
+        assert "9999" in strip_ansi(result.output)
 
     def test_custom_host_appears_in_startup_panel(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path), "--host", "192.168.1.100")
-        assert "192.168.1.100" in result.output
+        assert "192.168.1.100" in strip_ansi(result.output)
 
     def test_run_called_exactly_once(self, pkl_model_path: pathlib.Path) -> None:
         mock = MagicMock()
@@ -261,12 +299,12 @@ class TestFeatureNamesOption:
     def test_named_features_appear_in_panel(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path), "--feature-names", "alpha,beta,gamma,delta")
-        assert "alpha" in result.output
+        assert "alpha" in strip_ansi(result.output)
 
     def test_schema_label_is_named(self, pkl_model_path: pathlib.Path) -> None:
         with patch(_RUN_TARGET):
             result = invoke_serve(str(pkl_model_path), "--feature-names", "w,x,y,z")
-        assert "named" in result.output
+        assert "named" in strip_ansi(result.output)
 
 
 # ---------------------------------------------------------------------------
